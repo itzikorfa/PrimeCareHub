@@ -1,5 +1,15 @@
-// @primecarehuib/shared
-// Types, schemas, and utilities shared across apps/backend and apps/mobile
-// Populated in Phase 2 (T022–T025)
+// Types
+export * from './types/user';
+export * from './types/icon-spec';
+export * from './types/medication';
+export * from './types/schedule';
+export * from './types/reminder';
+export * from './types/global-catalog';
 
-export {};
+// Schemas
+export * from './schemas/auth.schema';
+export * from './schemas/medication.schema';
+export * from './schemas/schedule.schema';
+
+// Utils
+export * from './utils/icon-spec';
