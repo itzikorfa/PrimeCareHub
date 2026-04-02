@@ -1,26 +1,47 @@
 import { View, Text, TouchableOpacity } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, Redirect } from 'expo-router';
+import { useAuth } from '../store/auth.store';
 
-// Placeholder landing page — replaced with full design in Phase 10 (T070)
 export default function LandingPage() {
+  const { accessToken, isLoading } = useAuth();
+
+  if (!isLoading && accessToken) return <Redirect href="/(app)/medications" />;
+
   return (
-    <View className="flex-1 items-center justify-center bg-white px-6">
-      <Text className="text-4xl font-bold text-primary-600 mb-2">PrimeCareHub</Text>
-      <Text className="text-lg text-gray-500 mb-8 text-center">
-        Never miss a dose. Smart medication scheduling.
-      </Text>
+    <View className="flex-1 bg-white px-6">
+      {/* Hero */}
+      <View className="flex-1 items-center justify-center">
+        <Text className="text-5xl font-bold text-blue-600 mb-2">PrimeCareHub</Text>
+        <Text className="text-lg text-gray-500 text-center mb-10">
+          Never miss a dose.{'\n'}Smart medication scheduling with pill visuals.
+        </Text>
 
-      <Link href="/(auth)/signup" asChild>
-        <TouchableOpacity className="w-full bg-primary-600 rounded-xl py-4 mb-3 items-center">
-          <Text className="text-white font-semibold text-base">Get Started — Sign Up Free</Text>
-        </TouchableOpacity>
-      </Link>
+        {/* Feature highlights */}
+        <View className="w-full mb-10 gap-3">
+          {[
+            { icon: '💊', text: 'Visual pill tracker — see exactly what to take' },
+            { icon: '⏰', text: 'Flexible schedules — times, intervals, days' },
+            { icon: '🌐', text: 'Works on iPhone, Android, and web' },
+          ].map(({ icon, text }) => (
+            <View key={text} className="flex-row items-center gap-3">
+              <Text className="text-2xl">{icon}</Text>
+              <Text className="text-gray-600 flex-1">{text}</Text>
+            </View>
+          ))}
+        </View>
 
-      <Link href="/(auth)/login" asChild>
-        <TouchableOpacity className="w-full border border-primary-600 rounded-xl py-4 items-center">
-          <Text className="text-primary-600 font-semibold text-base">Log In</Text>
-        </TouchableOpacity>
-      </Link>
+        <Link href="/(auth)/signup" asChild>
+          <TouchableOpacity className="w-full bg-blue-600 rounded-2xl py-4 mb-3 items-center">
+            <Text className="text-white font-semibold text-base">Get Started — Sign Up Free</Text>
+          </TouchableOpacity>
+        </Link>
+
+        <Link href="/(auth)/login" asChild>
+          <TouchableOpacity className="w-full border-2 border-blue-600 rounded-2xl py-4 items-center">
+            <Text className="text-blue-600 font-semibold text-base">Log In</Text>
+          </TouchableOpacity>
+        </Link>
+      </View>
     </View>
   );
 }

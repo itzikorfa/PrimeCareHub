@@ -84,27 +84,27 @@
 
 ### Backend — Auth Module
 
-- [ ] T026 [US1] Create `apps/backend/src/modules/users/users.module.ts` and `users.service.ts` with methods: `findByEmail(email)`, `findById(id)`, `create(dto)`, `updateRefreshToken(userId, hash, expiresAt)`, `clearRefreshToken(userId)`, `updateProfile(userId, dto)` — all using the injected `DRIZZLE` client
-- [ ] T027 [US1] Create `apps/backend/src/modules/auth/strategies/jwt-access.strategy.ts` — `PassportStrategy(Strategy, 'jwt-access')` extracting Bearer token, verifying with `JWT_ACCESS_SECRET`, returning `{ userId, email, role }`
-- [ ] T027b [US1] Create `apps/backend/src/modules/auth/strategies/jwt-refresh.strategy.ts` — `PassportStrategy(Strategy, 'jwt-refresh')` extracting from cookie (`refresh_token`) or request body (`refreshToken`), verifying with `JWT_REFRESH_SECRET`
-- [ ] T027c [US1] Create `apps/backend/src/modules/auth/guards/jwt-auth.guard.ts` (extends `AuthGuard('jwt-access')`); create `apps/backend/src/modules/auth/guards/roles.guard.ts` checking `@Roles()` decorator against `req.user.role`
-- [ ] T027d [US1] Create `apps/backend/src/common/decorators/roles.decorator.ts` (`@Roles(...roles: string[])`) and `apps/backend/src/common/decorators/current-user.decorator.ts` (`@CurrentUser()` extracts `req.user`)
-- [ ] T028 [US1] Create `apps/backend/src/modules/auth/auth.service.ts` implementing: `register(dto)` — hash password with bcrypt cost 12, create user, issue tokens; `login(dto)` — verify password, issue tokens; `logout(userId)` — clear refresh token; `refresh(userId, rawToken)` — validate hash against stored, rotate tokens; `forgotPassword(email)` — create `password_reset_tokens` row, log reset URL to console (no real email for MVP); `resetPassword(token, newPassword)` — verify token hash, check expiry, update password
-- [ ] T028b [US1] Create `apps/backend/src/modules/auth/auth.service.ts` private helpers: `issueTokens(userId, email, role)` returning `{ accessToken, refreshToken }`; store SHA-256 hash of refresh token in `users.refresh_token_hash`
-- [ ] T029 [US1] Create `apps/backend/src/modules/auth/auth.controller.ts` with all endpoints from `contracts/api.md` Auth section: `POST /register`, `POST /login`, `POST /logout`, `POST /refresh`, `POST /forgot-password`, `POST /reset-password`; apply `ThrottlerGuard` to login and forgot-password (5 req/min)
-- [ ] T030 [US1] Create `apps/backend/src/modules/users/users.controller.ts` with `GET /users/me` and `PATCH /users/me`; protect both with `JwtAuthGuard`; validate PATCH body with `UpdateProfileDto` (class-validator)
-- [ ] T031 [US1] Create `apps/backend/src/modules/auth/auth.module.ts` and `apps/backend/src/modules/users/users.module.ts`; wire both into `AppModule`; add `ThrottlerModule` with `ttl: 60, limit: 100` globally
+- [x] T026 [US1] Create `apps/backend/src/modules/users/users.module.ts` and `users.service.ts` with methods: `findByEmail(email)`, `findById(id)`, `create(dto)`, `updateRefreshToken(userId, hash, expiresAt)`, `clearRefreshToken(userId)`, `updateProfile(userId, dto)` — all using the injected `DRIZZLE` client
+- [x] T027 [US1] Create `apps/backend/src/modules/auth/strategies/jwt-access.strategy.ts` — `PassportStrategy(Strategy, 'jwt-access')` extracting Bearer token, verifying with `JWT_ACCESS_SECRET`, returning `{ userId, email, role }`
+- [x] T027b [US1] Create `apps/backend/src/modules/auth/strategies/jwt-refresh.strategy.ts` — `PassportStrategy(Strategy, 'jwt-refresh')` extracting from cookie (`refresh_token`) or request body (`refreshToken`), verifying with `JWT_REFRESH_SECRET`
+- [x] T027c [US1] Create `apps/backend/src/modules/auth/guards/jwt-auth.guard.ts` (extends `AuthGuard('jwt-access')`); create `apps/backend/src/modules/auth/guards/roles.guard.ts` checking `@Roles()` decorator against `req.user.role`
+- [x] T027d [US1] Create `apps/backend/src/common/decorators/roles.decorator.ts` (`@Roles(...roles: string[])`) and `apps/backend/src/common/decorators/current-user.decorator.ts` (`@CurrentUser()` extracts `req.user`)
+- [x] T028 [US1] Create `apps/backend/src/modules/auth/auth.service.ts` implementing: `register(dto)` — hash password with bcrypt cost 12, create user, issue tokens; `login(dto)` — verify password, issue tokens; `logout(userId)` — clear refresh token; `refresh(userId, rawToken)` — validate hash against stored, rotate tokens; `forgotPassword(email)` — create `password_reset_tokens` row, log reset URL to console (no real email for MVP); `resetPassword(token, newPassword)` — verify token hash, check expiry, update password
+- [x] T028b [US1] Create `apps/backend/src/modules/auth/auth.service.ts` private helpers: `issueTokens(userId, email, role)` returning `{ accessToken, refreshToken }`; store SHA-256 hash of refresh token in `users.refresh_token_hash`
+- [x] T029 [US1] Create `apps/backend/src/modules/auth/auth.controller.ts` with all endpoints from `contracts/api.md` Auth section: `POST /register`, `POST /login`, `POST /logout`, `POST /refresh`, `POST /forgot-password`, `POST /reset-password`; apply `ThrottlerGuard` to login and forgot-password (5 req/min)
+- [x] T030 [US1] Create `apps/backend/src/modules/users/users.controller.ts` with `GET /users/me` and `PATCH /users/me`; protect both with `JwtAuthGuard`; validate PATCH body with `UpdateProfileDto` (class-validator)
+- [x] T031 [US1] Create `apps/backend/src/modules/auth/auth.module.ts` and `apps/backend/src/modules/users/users.module.ts`; wire both into `AppModule`; add `ThrottlerModule` with `ttl: 60, limit: 100` globally
 
 ### Mobile — Auth Screens
 
-- [ ] T032 [US1] Create `apps/mobile/services/api.ts` — typed fetch wrapper with base URL from `EXPO_PUBLIC_API_URL`, auto-attaches `Authorization: Bearer <accessToken>` header, retries once on 401 by calling `/auth/refresh`, uses `expo-secure-store` to persist refresh token on native
-- [ ] T033 [US1] Create `apps/mobile/store/auth.store.ts` — in-memory access token state (React context or Zustand); `login(accessToken, refreshToken)`, `logout()`, `getAccessToken()` functions; refresh token stored in `expo-secure-store` (key: `refresh_token`)
-- [ ] T034 [US1] Create `apps/mobile/app/(auth)/_layout.tsx` — Stack layout for auth screens; redirect to `/(app)/medications` if already authenticated
-- [ ] T034b [US1] Create `apps/mobile/app/(auth)/login.tsx` — email + password form with NativeWind styling; on submit call `POST /auth/login`; store tokens; navigate to `/(app)/medications`; show error message on failure
-- [ ] T034c [US1] Create `apps/mobile/app/(auth)/signup.tsx` — email, password, timezone picker, language selector; call `POST /auth/register`; same post-login navigation
-- [ ] T034d [US1] Create `apps/mobile/app/(auth)/reset-password.tsx` — email input for forgot-password flow; on submit show "Check your email" message (console log for MVP)
-- [ ] T035 [US1] Create `apps/mobile/app/(app)/_layout.tsx` — auth guard: if no access token, redirect to `/(auth)/login`; provides tab navigator or stack for protected screens
-- [ ] T035b [US1] Create `apps/mobile/app/index.tsx` — landing page: product name, tagline, feature highlights, "Sign Up" and "Log In" buttons; if authenticated, redirect to `/(app)/medications`
+- [x] T032 [US1] Create `apps/mobile/services/api.ts` — typed fetch wrapper with base URL from `EXPO_PUBLIC_API_URL`, auto-attaches `Authorization: Bearer <accessToken>` header, retries once on 401 by calling `/auth/refresh`, uses `expo-secure-store` to persist refresh token on native
+- [x] T033 [US1] Create `apps/mobile/store/auth.store.ts` — in-memory access token state (React context or Zustand); `login(accessToken, refreshToken)`, `logout()`, `getAccessToken()` functions; refresh token stored in `expo-secure-store` (key: `refresh_token`)
+- [x] T034 [US1] Create `apps/mobile/app/(auth)/_layout.tsx` — Stack layout for auth screens; redirect to `/(app)/medications` if already authenticated
+- [x] T034b [US1] Create `apps/mobile/app/(auth)/login.tsx` — email + password form with NativeWind styling; on submit call `POST /auth/login`; store tokens; navigate to `/(app)/medications`; show error message on failure
+- [x] T034c [US1] Create `apps/mobile/app/(auth)/signup.tsx` — email, password, timezone picker, language selector; call `POST /auth/register`; same post-login navigation
+- [x] T034d [US1] Create `apps/mobile/app/(auth)/reset-password.tsx` — email input for forgot-password flow; on submit show "Check your email" message (console log for MVP)
+- [x] T035 [US1] Create `apps/mobile/app/(app)/_layout.tsx` — auth guard: if no access token, redirect to `/(auth)/login`; provides tab navigator or stack for protected screens
+- [x] T035b [US1] Create `apps/mobile/app/index.tsx` — landing page: product name, tagline, feature highlights, "Sign Up" and "Log In" buttons; if authenticated, redirect to `/(app)/medications`
 
 **Checkpoint**: Open web app → see landing page → click Sign Up → fill form → land on medications list (empty state); login with same credentials works; `GET /api/v1/users/me` returns user profile.
 
