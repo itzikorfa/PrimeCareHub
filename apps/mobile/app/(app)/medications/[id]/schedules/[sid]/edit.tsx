@@ -15,7 +15,11 @@ export default function EditScheduleScreen() {
   const schedule = schedules.find((s) => s.id === sid);
 
   if (medLoading || schedLoading || !med || !schedule) {
-    return <View className="flex-1 items-center justify-center bg-white"><ActivityIndicator size="large" color="#2563eb" /></View>;
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#080d1a' }}>
+        <ActivityIndicator size="large" color="#3b7cff" />
+      </View>
+    );
   }
 
   async function handleSubmit(dto: CreateScheduleDto) {

@@ -1,14 +1,14 @@
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  TextInput,
-  ScrollView,
-} from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { useState } from 'react';
 import { humanReadableSchedule } from '@primecarehuib/shared';
-import type { CreateScheduleDto, UpdateScheduleDto, IconSpec } from '@primecarehuib/shared';
+import type { CreateScheduleDto, IconSpec } from '@primecarehuib/shared';
 import { PillIcon } from '../PillIcon';
+
+const C = {
+  bg: '#080d1a', card: '#0f1829', border: '#1a2740',
+  white: '#f0f4ff', muted: '#6b7fa8', mutedLight: '#8fa0c4',
+  blue: '#3b7cff', teal: '#34d399', green: '#22c55e',
+};
 
 type PatternType = 'specific_times' | 'interval' | 'days_of_week';
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -42,17 +42,15 @@ export function ScheduleForm({
     initial?.patternType === 'interval' ? (initial?.intervalHours ?? 8) : 8,
   );
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>(
-    initial?.patternType === 'days_of_week' ? (initial?.daysOfWeek ?? [1, 2, 3, 4, 5]) : [1, 2, 3, 4, 5],
+    initial?.patternType === 'days_of_week'
+      ? (initial?.daysOfWeek ?? [1, 2, 3, 4, 5])
+      : [1, 2, 3, 4, 5],
   );
 
   function getDto(): CreateScheduleDto {
-    if (patternType === 'specific_times') {
-      return { patternType: 'specific_times', timesOfDay };
-    } else if (patternType === 'interval') {
-      return { patternType: 'interval', intervalHours };
-    } else {
-      return { patternType: 'days_of_week', daysOfWeek, timesOfDay };
-    }
+    if (patternType === 'specific_times') return { patternType: 'specific_times', timesOfDay };
+    if (patternType === 'interval') return { patternType: 'interval', intervalHours };
+    return { patternType: 'days_of_week', daysOfWeek, timesOfDay };
   }
 
   const humanReadable = humanReadableSchedule({
@@ -62,146 +60,300 @@ export function ScheduleForm({
     daysOfWeek: patternType === 'days_of_week' ? daysOfWeek : null,
   });
 
-  function addTime() {
-    setTimesOfDay((prev) => [...prev, '12:00']);
-  }
-
-  function updateTime(index: number, value: string) {
-    setTimesOfDay((prev) => prev.map((t, i) => (i === index ? value : t)));
-  }
-
-  function removeTime(index: number) {
-    setTimesOfDay((prev) => prev.filter((_, i) => i !== index));
-  }
-
-  function toggleDay(day: number) {
-    setDaysOfWeek((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort((a, b) => a - b),
-    );
-  }
+  const PATTERNS: { key: PatternType; label: string }[] = [
+    { key: 'specific_times', label: 'Specific Times' },
+    { key: 'interval', label: 'Every X Hours' },
+    { key: 'days_of_week', label: 'Days of Week' },
+  ];
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerStyle={{ paddingBottom: 40 }}>
-      {/* Medication preview */}
-      <View className="flex-row items-center gap-3 bg-blue-50 px-4 py-4 mx-4 mt-4 rounded-2xl">
-        <PillIcon spec={medicationIconSpec} size="md" />
-        <Text className="text-gray-900 font-semibold text-base">{medicationName}</Text>
-      </View>
+    <ScrollView style={s.root} contentContainerStyle={s.content}>
 
-      {/* Pattern type selector */}
-      <View className="px-4 mt-5">
-        <Text className="text-gray-600 text-sm font-medium mb-2">Schedule type</Text>
-        <View className="flex-row gap-2">
-          {(['specific_times', 'interval', 'days_of_week'] as PatternType[]).map((p) => (
-            <TouchableOpacity
-              key={p}
-              onPress={() => setPatternType(p)}
-              className={`flex-1 py-2 rounded-xl border items-center ${
-                patternType === p
-                  ? 'bg-blue-600 border-blue-600'
-                  : 'bg-white border-gray-200'
-              }`}
-            >
-              <Text
-                className={`text-xs font-medium ${patternType === p ? 'text-white' : 'text-gray-600'}`}
-              >
-                {p === 'specific_times' ? 'Times' : p === 'interval' ? 'Interval' : 'Days'}
-              </Text>
-            </TouchableOpacity>
-          ))}
+      {/* Medication preview */}
+      <View style={s.medRow}>
+        <View style={s.medIcon}>
+          <PillIcon spec={medicationIconSpec} size="md" />
+        </View>
+        <View>
+          <Text style={s.medLabel}>MEDICATION</Text>
+          <Text style={s.medName}>{medicationName}</Text>
         </View>
       </View>
 
-      {/* Specific times inputs */}
+      {/* Pattern type */}
+      <Text style={s.sectionLabel}>SCHEDULE TYPE</Text>
+      <View style={s.patternRow}>
+        {PATTERNS.map(({ key, label }) => (
+          <TouchableOpacity
+            key={key}
+            onPress={() => setPatternType(key)}
+            style={[s.patternBtn, patternType === key && s.patternBtnActive]}
+          >
+            <Text style={[s.patternText, patternType === key && s.patternTextActive]}>
+              {label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Specific times */}
       {(patternType === 'specific_times' || patternType === 'days_of_week') && (
-        <View className="px-4 mt-4">
-          <Text className="text-gray-600 text-sm font-medium mb-2">Times of day</Text>
+        <View>
+          <Text style={s.sectionLabel}>TIMES OF DAY</Text>
           {timesOfDay.map((t, i) => (
-            <View key={i} className="flex-row items-center gap-2 mb-2">
+            <View key={i} style={s.timeRow}>
               <TextInput
                 value={t}
-                onChangeText={(v) => updateTime(i, v)}
+                onChangeText={(v) =>
+                  setTimesOfDay((prev) => prev.map((x, j) => (j === i ? v : x)))
+                }
                 placeholder="HH:MM"
-                className="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-gray-900"
+                placeholderTextColor={C.muted}
+                style={s.timeInput}
                 keyboardType="numbers-and-punctuation"
+                keyboardAppearance="dark"
               />
               {timesOfDay.length > 1 && (
-                <TouchableOpacity onPress={() => removeTime(i)} className="px-3 py-3">
-                  <Text className="text-red-400 text-lg">✕</Text>
+                <TouchableOpacity
+                  onPress={() => setTimesOfDay((prev) => prev.filter((_, j) => j !== i))}
+                  style={s.removeBtn}
+                >
+                  <Text style={s.removeBtnText}>✕</Text>
                 </TouchableOpacity>
               )}
             </View>
           ))}
-          <TouchableOpacity onPress={addTime} className="mt-1">
-            <Text className="text-blue-600 text-sm font-medium">+ Add time</Text>
+          <TouchableOpacity
+            onPress={() => setTimesOfDay((prev) => [...prev, '12:00'])}
+            style={s.addTimeBtn}
+          >
+            <Text style={s.addTimeBtnText}>+ Add time</Text>
           </TouchableOpacity>
         </View>
       )}
 
       {/* Interval */}
       {patternType === 'interval' && (
-        <View className="px-4 mt-4">
-          <Text className="text-gray-600 text-sm font-medium mb-2">Every (hours)</Text>
-          <View className="flex-row items-center gap-4">
+        <View>
+          <Text style={s.sectionLabel}>REPEAT EVERY</Text>
+          <View style={s.stepper}>
             <TouchableOpacity
               onPress={() => setIntervalHours((h) => Math.max(1, h - 1))}
-              className="w-10 h-10 bg-gray-100 rounded-xl items-center justify-center"
+              style={s.stepBtn}
             >
-              <Text className="text-gray-700 text-xl font-bold">−</Text>
+              <Text style={s.stepBtnText}>−</Text>
             </TouchableOpacity>
-            <Text className="text-gray-900 text-2xl font-bold w-12 text-center">{intervalHours}</Text>
+            <View style={s.stepValWrap}>
+              <Text style={s.stepVal}>{intervalHours}</Text>
+              <Text style={s.stepUnit}>hours</Text>
+            </View>
             <TouchableOpacity
               onPress={() => setIntervalHours((h) => Math.min(24, h + 1))}
-              className="w-10 h-10 bg-gray-100 rounded-xl items-center justify-center"
+              style={s.stepBtn}
             >
-              <Text className="text-gray-700 text-xl font-bold">+</Text>
+              <Text style={s.stepBtnText}>+</Text>
             </TouchableOpacity>
-            <Text className="text-gray-500 text-sm">hours</Text>
           </View>
         </View>
       )}
 
       {/* Days of week */}
       {patternType === 'days_of_week' && (
-        <View className="px-4 mt-4">
-          <Text className="text-gray-600 text-sm font-medium mb-2">Days of week</Text>
-          <View className="flex-row gap-2 flex-wrap">
-            {DAY_NAMES.map((name, i) => (
-              <TouchableOpacity
-                key={i}
-                onPress={() => toggleDay(i)}
-                className={`w-10 h-10 rounded-xl items-center justify-center ${
-                  daysOfWeek.includes(i) ? 'bg-blue-600' : 'bg-gray-100'
-                }`}
-              >
-                <Text
-                  className={`text-xs font-semibold ${daysOfWeek.includes(i) ? 'text-white' : 'text-gray-600'}`}
+        <View>
+          <Text style={s.sectionLabel}>DAYS OF WEEK</Text>
+          <View style={s.daysRow}>
+            {DAY_NAMES.map((name, i) => {
+              const active = daysOfWeek.includes(i);
+              return (
+                <TouchableOpacity
+                  key={i}
+                  onPress={() =>
+                    setDaysOfWeek((prev) =>
+                      prev.includes(i)
+                        ? prev.filter((d) => d !== i)
+                        : [...prev, i].sort((a, b) => a - b),
+                    )
+                  }
+                  style={[s.dayBtn, active && s.dayBtnActive]}
                 >
-                  {name}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text style={[s.dayBtnText, active && s.dayBtnTextActive]}>{name}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       )}
 
       {/* Human-readable summary */}
-      <View className="mx-4 mt-5 bg-green-50 border border-green-100 rounded-2xl px-4 py-3">
-        <Text className="text-green-700 text-sm font-medium">{humanReadable}</Text>
+      <View style={s.summary}>
+        <Text style={s.summaryLabel}>SCHEDULE PREVIEW</Text>
+        <Text style={s.summaryText}>{humanReadable}</Text>
       </View>
 
       {/* Submit */}
-      <View className="px-4 mt-6">
-        <TouchableOpacity
-          onPress={() => onSubmit(getDto())}
-          disabled={loading}
-          className="bg-blue-600 rounded-2xl py-4 items-center"
-        >
-          <Text className="text-white font-semibold text-base">
-            {loading ? 'Saving…' : submitLabel}
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <TouchableOpacity
+        onPress={() => onSubmit(getDto())}
+        disabled={loading}
+        style={s.submitBtn}
+      >
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={s.submitText}>{submitLabel}</Text>
+        )}
+      </TouchableOpacity>
     </ScrollView>
   );
 }
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 48 },
+
+  medRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    marginBottom: 28,
+  },
+  medIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: C.bg,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  medLabel: { fontSize: 10, fontWeight: '700', color: C.muted, letterSpacing: 1, marginBottom: 4 },
+  medName: { fontSize: 16, fontWeight: '700', color: C.white, letterSpacing: -0.2 },
+
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: C.muted,
+    letterSpacing: 1.2,
+    marginBottom: 12,
+    marginTop: 4,
+    textTransform: 'uppercase',
+  },
+
+  patternRow: { gap: 8, marginBottom: 28 },
+  patternBtn: {
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.border,
+    backgroundColor: C.card,
+  },
+  patternBtnActive: { backgroundColor: C.blue, borderColor: C.blue },
+  patternText: { fontSize: 15, fontWeight: '600', color: C.mutedLight },
+  patternTextActive: { color: '#fff' },
+
+  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  timeInput: {
+    flex: 1,
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    fontSize: 20,
+    fontWeight: '600',
+    color: C.white,
+    letterSpacing: 1,
+  },
+  removeBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#ff6b6b18',
+    borderWidth: 1,
+    borderColor: '#ff6b6b33',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removeBtnText: { color: '#ff6b6b', fontSize: 14 },
+  addTimeBtn: {
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    marginBottom: 20,
+  },
+  addTimeBtnText: { color: C.blue, fontSize: 14, fontWeight: '600' },
+
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+    marginBottom: 28,
+  },
+  stepBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepBtnText: { color: C.white, fontSize: 26, fontWeight: '300', lineHeight: 30 },
+  stepValWrap: { alignItems: 'center', minWidth: 80 },
+  stepVal: { fontSize: 48, fontWeight: '800', color: C.white, letterSpacing: -1 },
+  stepUnit: { fontSize: 13, color: C.muted, fontWeight: '500', marginTop: -4 },
+
+  daysRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 28 },
+  dayBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.border,
+    backgroundColor: C.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayBtnActive: { backgroundColor: C.blue, borderColor: C.blue },
+  dayBtnText: { fontSize: 12, fontWeight: '600', color: C.mutedLight },
+  dayBtnTextActive: { color: '#fff' },
+
+  summary: {
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.teal + '44',
+    borderRadius: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    marginBottom: 28,
+  },
+  summaryLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: C.teal,
+    letterSpacing: 1.2,
+    marginBottom: 6,
+    textTransform: 'uppercase',
+  },
+  summaryText: { fontSize: 16, color: C.white, fontWeight: '500', lineHeight: 22 },
+
+  submitBtn: {
+    backgroundColor: C.blue,
+    borderRadius: 16,
+    paddingVertical: 18,
+    alignItems: 'center',
+    shadowColor: C.blue,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 20,
+  },
+  submitText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+});
