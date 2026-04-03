@@ -1,5 +1,5 @@
-import { ActivityIndicator, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useMedication } from '../../../../../../hooks/useMedications';
 import { useSchedules, useUpdateSchedule } from '../../../../../../hooks/useSchedules';
 import { ScheduleForm } from '../../../../../../components/ScheduleForm/ScheduleForm';
@@ -16,7 +16,7 @@ export default function EditScheduleScreen() {
 
   if (medLoading || schedLoading || !med || !schedule) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#080d1a' }}>
+      <View style={s.center}>
         <ActivityIndicator size="large" color="#3b7cff" />
       </View>
     );
@@ -28,18 +28,26 @@ export default function EditScheduleScreen() {
   }
 
   return (
-    <ScheduleForm
-      medicationIconSpec={med.iconSpec as any}
-      medicationName={med.name}
-      initial={{
-        patternType: schedule.patternType as CreateScheduleDto['patternType'],
-        timesOfDay: schedule.timesOfDay ?? undefined,
-        intervalHours: schedule.intervalHours ?? undefined,
-        daysOfWeek: schedule.daysOfWeek ?? undefined,
-      }}
-      onSubmit={handleSubmit}
-      submitLabel="Save Changes"
-      loading={saving}
-    />
+    <>
+      <Stack.Screen options={{ title: 'Edit Schedule' }} />
+      <ScheduleForm
+        medicationIconSpec={med.iconSpec as any}
+        medicationName={med.name}
+        initial={{
+          patternType: schedule.patternType as CreateScheduleDto['patternType'],
+          timeSlots: schedule.timeSlots ?? undefined,
+          intervalHours: schedule.intervalHours ?? undefined,
+          intervalDosage: schedule.intervalDosage ?? undefined,
+          daysOfWeek: schedule.daysOfWeek ?? undefined,
+        } as any}
+        onSubmit={handleSubmit}
+        submitLabel="Save Changes"
+        loading={saving}
+      />
+    </>
   );
 }
+
+const s = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#080d1a' },
+});

@@ -1,6 +1,6 @@
-import { View, TouchableOpacity, Text } from 'react-native';
+import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useRouter, Stack } from 'expo-router';
 import { MedicationForm } from '../../../components/MedicationForm/MedicationForm';
 import { GlobalCatalogSearch } from '../../../components/GlobalCatalogSearch/GlobalCatalogSearch';
 import { useCreateMedication } from '../../../hooks/useMedications';
@@ -44,15 +44,13 @@ export default function NewMedicationScreen() {
   }
 
   return (
-    <View className="flex-1 bg-white">
+    <View style={s.root}>
+      <Stack.Screen options={{ title: 'Add Medication' }} />
       {/* Catalog shortcut */}
-      <View className="px-4 pt-4">
-        <TouchableOpacity
-          onPress={() => setShowCatalog(true)}
-          className="flex-row items-center justify-center bg-blue-50 border border-blue-200 rounded-2xl py-3 gap-2"
-        >
-          <Text className="text-blue-600 font-semibold text-sm">Search Global Catalog</Text>
-          <Text className="text-blue-400 text-xs">(pre-fill from community library)</Text>
+      <View style={s.catalogRow}>
+        <TouchableOpacity onPress={() => setShowCatalog(true)} style={s.catalogBtn}>
+          <Text style={s.catalogBtnText}>Search Global Catalog</Text>
+          <Text style={s.catalogBtnSub}>(pre-fill from community library)</Text>
         </TouchableOpacity>
       </View>
 
@@ -71,3 +69,21 @@ export default function NewMedicationScreen() {
     </View>
   );
 }
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#080d1a' },
+  catalogRow: { paddingHorizontal: 16, paddingTop: 16 },
+  catalogBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1e3a6e',
+    borderWidth: 1,
+    borderColor: '#3b7cff44',
+    borderRadius: 16,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  catalogBtnText: { color: '#3b7cff', fontWeight: '600', fontSize: 14 },
+  catalogBtnSub: { color: '#6b7fa8', fontSize: 12 },
+});

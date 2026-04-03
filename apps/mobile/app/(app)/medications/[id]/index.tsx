@@ -1,5 +1,5 @@
 import { View, Text, TouchableOpacity, Alert, ScrollView, ActivityIndicator, Switch, StyleSheet } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useMedication, useDeleteMedication } from '../../../../hooks/useMedications';
 import { useDeleteSchedule } from '../../../../hooks/useSchedules';
 import { PillIcon } from '../../../../components/PillIcon';
@@ -17,6 +17,16 @@ const C = {
   amber: '#fbbf24',
   red: '#ff6b6b',
 };
+
+function formatSlotDetail(sc: any): string {
+  if (sc.patternType === 'interval') {
+    const dose = sc.intervalDosage ?? 1;
+    return `Every ${sc.intervalHours}h — ${dose} pill${dose === 1 ? '' : 's'}`;
+  }
+  const slots: { time: string; dosage: number }[] = sc.timeSlots ?? [];
+  if (slots.length === 0) return sc.patternType.replace(/_/g, ' ');
+  return slots.map((s) => `${s.time} — ${s.dosage} pill${s.dosage === 1 ? '' : 's'}`).join(' | ');
+}
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -72,6 +82,7 @@ export default function MedicationDetailScreen() {
 
   return (
     <ScrollView style={s.root} contentContainerStyle={{ paddingBottom: 40 }}>
+      <Stack.Screen options={{ title: med.name }} />
 
       {/* Hero */}
       <View style={s.hero}>
@@ -112,17 +123,17 @@ export default function MedicationDetailScreen() {
             <Text style={s.addBtnText}>+ Add</Text>
           </TouchableOpacity>
         </View>
-        {(med.schedules as any[])?.length === 0 && (
+        {((med as any).schedules as any[])?.length === 0 && (
           <Text style={s.emptyText}>No schedules yet.</Text>
         )}
-        {(med.schedules as any[] | undefined)?.map((sc: any) => (
+        {((med as any).schedules as any[] | undefined)?.map((sc: any) => (
           <View key={sc.id} style={s.scheduleRow}>
             <View style={s.scheduleIcon}>
               <Text style={{ fontSize: 16 }}>⏱</Text>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.scheduleHuman}>{sc.humanReadable}</Text>
-              <Text style={s.scheduleSub}>{sc.patternType.replace(/_/g, ' ')}</Text>
+              <Text style={s.scheduleSub}>{formatSlotDetail(sc)}</Text>
             </View>
             <TouchableOpacity
               onPress={() => router.push(`/(app)/medications/${id}/schedules/${sc.id}/edit`)}

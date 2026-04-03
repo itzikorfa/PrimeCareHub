@@ -1,16 +1,27 @@
 /**
  * Timezone-aware schedule occurrence computation.
- * Returns UTC Date objects for all occurrences within [fromUtc, toUtc).
+ * Returns occurrences with their UTC Date and dosage within [fromUtc, toUtc).
  */
 
 type PatternType = 'specific_times' | 'interval' | 'days_of_week';
 
+interface TimeSlot {
+  time: string;
+  dosage: number;
+}
+
 interface ScheduleLike {
   patternType: PatternType;
-  timesOfDay: unknown; // string[] | null
+  timeSlots: unknown; // TimeSlot[] | null
   intervalHours: number | null;
+  intervalDosage: number | null;
   daysOfWeek: unknown; // number[] | null
   timezone: string;
+}
+
+export interface Occurrence {
+  at: Date;
+  dosage: number;
 }
 
 function parseTime(hhmm: string): { h: number; m: number } {
@@ -19,8 +30,7 @@ function parseTime(hhmm: string): { h: number; m: number } {
 }
 
 /**
- * Convert a UTC instant to wall-clock time in a given IANA timezone,
- * returning year/month/day/hour/minute as numbers.
+ * Convert a UTC instant to wall-clock time in a given IANA timezone.
  */
 function toLocalParts(utc: Date, tz: string) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -44,11 +54,9 @@ function toLocalParts(utc: Date, tz: string) {
 }
 
 /**
- * Convert a local datetime (year, month 0-indexed, day, hour, minute)
- * in tz back to a UTC Date by binary search.
+ * Convert a local datetime in tz back to a UTC Date.
  */
 function localToUtc(year: number, month: number, day: number, h: number, m: number, tz: string): Date {
-  // Approximate UTC then correct via Intl offset
   const approxUtc = new Date(Date.UTC(year, month, day, h, m));
   const local = toLocalParts(approxUtc, tz);
   const diffMs =
@@ -58,65 +66,50 @@ function localToUtc(year: number, month: number, day: number, h: number, m: numb
   return new Date(approxUtc.getTime() + diffMs);
 }
 
-export function getNextOccurrences(schedule: ScheduleLike, fromUtc: Date, toUtc: Date): Date[] {
+export function getNextOccurrences(schedule: ScheduleLike, fromUtc: Date, toUtc: Date): Occurrence[] {
   const tz = schedule.timezone || 'UTC';
-  const occurrences: Date[] = [];
+  const occurrences: Occurrence[] = [];
 
   if (schedule.patternType === 'specific_times') {
-    const times = (schedule.timesOfDay as string[] | null) ?? [];
-    // Check today and tomorrow in the local timezone to capture window edges
+    const slots = (schedule.timeSlots as TimeSlot[] | null) ?? [];
     const localFrom = toLocalParts(fromUtc, tz);
     for (let dayOffset = -1; dayOffset <= 2; dayOffset++) {
-      for (const t of times) {
-        const { h, m } = parseTime(t);
-        const d = new Date(
-          Date.UTC(localFrom.year, localFrom.month, localFrom.day + dayOffset),
-        );
-        const occurrence = localToUtc(
-          d.getUTCFullYear(),
-          d.getUTCMonth(),
-          d.getUTCDate(),
-          h,
-          m,
-          tz,
-        );
+      for (const slot of slots) {
+        const { h, m } = parseTime(slot.time);
+        const d = new Date(Date.UTC(localFrom.year, localFrom.month, localFrom.day + dayOffset));
+        const occurrence = localToUtc(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h, m, tz);
         if (occurrence >= fromUtc && occurrence < toUtc) {
-          occurrences.push(occurrence);
+          occurrences.push({ at: occurrence, dosage: slot.dosage });
         }
       }
     }
   } else if (schedule.patternType === 'interval') {
     const intervalMs = (schedule.intervalHours ?? 1) * 3600_000;
-    // Start from the next interval boundary after fromUtc
-    const start = new Date(
-      Math.ceil(fromUtc.getTime() / intervalMs) * intervalMs,
-    );
+    const dosage = schedule.intervalDosage ?? 1;
+    const start = new Date(Math.ceil(fromUtc.getTime() / intervalMs) * intervalMs);
     let cur = start;
     while (cur < toUtc) {
-      occurrences.push(new Date(cur));
+      occurrences.push({ at: new Date(cur), dosage });
       cur = new Date(cur.getTime() + intervalMs);
     }
   } else if (schedule.patternType === 'days_of_week') {
     const days = (schedule.daysOfWeek as number[] | null) ?? [];
-    const times = (schedule.timesOfDay as string[] | null) ?? [];
+    const slots = (schedule.timeSlots as TimeSlot[] | null) ?? [];
     const localFrom = toLocalParts(fromUtc, tz);
     for (let dayOffset = -1; dayOffset <= 8; dayOffset++) {
-      const d = new Date(
-        Date.UTC(localFrom.year, localFrom.month, localFrom.day + dayOffset),
-      );
-      // Determine day-of-week in the target timezone
+      const d = new Date(Date.UTC(localFrom.year, localFrom.month, localFrom.day + dayOffset));
       const localDay = toLocalParts(d, tz);
       const dow = new Date(Date.UTC(localDay.year, localDay.month, localDay.day)).getUTCDay();
       if (!days.includes(dow)) continue;
-      for (const t of times) {
-        const { h, m } = parseTime(t);
+      for (const slot of slots) {
+        const { h, m } = parseTime(slot.time);
         const occurrence = localToUtc(localDay.year, localDay.month, localDay.day, h, m, tz);
         if (occurrence >= fromUtc && occurrence < toUtc) {
-          occurrences.push(occurrence);
+          occurrences.push({ at: occurrence, dosage: slot.dosage });
         }
       }
     }
   }
 
-  return occurrences.sort((a, b) => a.getTime() - b.getTime());
+  return occurrences.sort((a, b) => a.at.getTime() - b.at.getTime());
 }

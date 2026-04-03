@@ -1,13 +1,14 @@
 import { useState, useCallback, useEffect } from 'react';
 import { apiFetch } from '../services/api';
-import type { CreateScheduleDto } from '@primecarehuib/shared';
+import type { CreateScheduleDto, TimeSlot } from '@primecarehuib/shared';
 
 interface Schedule {
   id: string;
   medicationId: string;
   patternType: string;
-  timesOfDay: string[] | null;
+  timeSlots: TimeSlot[] | null;
   intervalHours: number | null;
+  intervalDosage: number | null;
   daysOfWeek: number[] | null;
   timezone: string;
   isActive: boolean;

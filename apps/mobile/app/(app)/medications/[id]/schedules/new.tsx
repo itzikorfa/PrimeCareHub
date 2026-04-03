@@ -1,5 +1,5 @@
 import { ActivityIndicator, View, StyleSheet } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useMedication } from '../../../../../hooks/useMedications';
 import { useCreateSchedule } from '../../../../../hooks/useSchedules';
 import { ScheduleForm } from '../../../../../components/ScheduleForm/ScheduleForm';
@@ -13,7 +13,7 @@ export default function NewScheduleScreen() {
 
   if (loading || !med) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#080d1a' }}>
+      <View style={s.center}>
         <ActivityIndicator size="large" color="#3b7cff" />
       </View>
     );
@@ -25,12 +25,19 @@ export default function NewScheduleScreen() {
   }
 
   return (
-    <ScheduleForm
-      medicationIconSpec={med.iconSpec as any}
-      medicationName={med.name}
-      onSubmit={handleSubmit}
-      submitLabel="Add Schedule"
-      loading={saving}
-    />
+    <>
+      <Stack.Screen options={{ title: 'Add Schedule' }} />
+      <ScheduleForm
+        medicationIconSpec={med.iconSpec as any}
+        medicationName={med.name}
+        onSubmit={handleSubmit}
+        submitLabel="Add Schedule"
+        loading={saving}
+      />
+    </>
   );
 }
+
+const s = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#080d1a' },
+});

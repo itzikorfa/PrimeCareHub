@@ -5,7 +5,6 @@ import { sql } from 'drizzle-orm';
 import { DRIZZLE, DrizzleDb } from '../../db/drizzle.module';
 import { schedules, reminders, medications, users, passwordResetTokens } from '../../db/schema';
 import { getNextOccurrences } from './schedule.utils';
-import { humanReadableSchedule } from '@primecarehuib/shared';
 
 @Injectable()
 export class RemindersWorker {
@@ -19,7 +18,6 @@ export class RemindersWorker {
     const now = new Date();
     const windowEnd = new Date(now.getTime() + 30 * 60_000); // next 30 min
 
-    // Fetch all active schedules with their medications and user info
     const rows = await this.db
       .select({
         schedule: schedules,
@@ -41,8 +39,9 @@ export class RemindersWorker {
 
       const occurrences = getNextOccurrences(sched, now, windowEnd);
 
-      for (const scheduledAt of occurrences) {
-        const dosageSummary = `Take ${medication.unitsPerDose} ${medication.type}${medication.unitsPerDose > 1 ? 's' : ''}`;
+      for (const { at: scheduledAt, dosage } of occurrences) {
+        const unit = medication.type === 'injection' ? 'injection' : medication.type === 'liquid' ? 'dose' : 'pill';
+        const dosageSummary = `Take ${dosage} ${unit}${dosage !== 1 ? 's' : ''}`;
         try {
           await this.db
             .insert(reminders)

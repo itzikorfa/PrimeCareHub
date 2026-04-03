@@ -19,11 +19,18 @@ import { CreateScheduleSchema, UpdateScheduleSchema } from '@primecarehuib/share
 import type { CreateScheduleDto, UpdateScheduleDto } from '@primecarehuib/shared';
 
 @UseGuards(JwtAuthGuard)
-@Controller('medications/:medicationId/schedules')
+@Controller()
 export class SchedulesController {
   constructor(private readonly schedulesService: SchedulesService) {}
 
-  @Get()
+  // ── Today's doses (flat view across all medications) ─────────────────────
+  @Get('schedules/today')
+  getTodayDoses(@CurrentUser() user: { userId: string }) {
+    return this.schedulesService.getTodayDoses(user.userId);
+  }
+
+  // ── Per-medication schedule CRUD ─────────────────────────────────────────
+  @Get('medications/:medicationId/schedules')
   findAll(
     @CurrentUser() user: { userId: string },
     @Param('medicationId', ParseUUIDPipe) medicationId: string,
@@ -31,7 +38,7 @@ export class SchedulesController {
     return this.schedulesService.findAllForMedication(user.userId, medicationId);
   }
 
-  @Post()
+  @Post('medications/:medicationId/schedules')
   create(
     @CurrentUser() user: { userId: string },
     @Param('medicationId', ParseUUIDPipe) medicationId: string,
@@ -40,7 +47,7 @@ export class SchedulesController {
     return this.schedulesService.create(user.userId, medicationId, dto);
   }
 
-  @Patch(':scheduleId')
+  @Patch('medications/:medicationId/schedules/:scheduleId')
   update(
     @CurrentUser() user: { userId: string },
     @Param('medicationId', ParseUUIDPipe) medicationId: string,
@@ -50,7 +57,7 @@ export class SchedulesController {
     return this.schedulesService.update(user.userId, medicationId, scheduleId, dto);
   }
 
-  @Delete(':scheduleId')
+  @Delete('medications/:medicationId/schedules/:scheduleId')
   @HttpCode(HttpStatus.NO_CONTENT)
   delete(
     @CurrentUser() user: { userId: string },

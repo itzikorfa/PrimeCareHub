@@ -63,6 +63,7 @@ After running `db:seed`, log in with:
 | `pnpm --filter backend db:migrate` | Apply pending migrations |
 | `pnpm --filter backend db:studio` | Open Drizzle Studio (DB browser) |
 | `pnpm --filter backend db:seed` | Create admin user |
+| `pnpm --filter backend db:clean` | Wipe all user data (keeps schema) |
 
 ## Project Structure
 
@@ -90,7 +91,21 @@ PrimeCareHub/
 | Auth | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/refresh`, `/auth/forgot-password`, `/auth/reset-password` |
 | Users | `GET /users/me`, `PATCH /users/me` |
 | Medications | `GET/POST /medications`, `GET/PATCH/DELETE /medications/:id`, `POST /medications/:id/submit-global`, `DELETE /medications/:id/withdraw-global` |
-| Schedules | `GET/POST /medications/:id/schedules`, `PATCH/DELETE /medications/:id/schedules/:sid` |
+| Schedules | `GET/POST /medications/:id/schedules`, `PATCH/DELETE /medications/:id/schedules/:sid`, `GET /schedules/today` |
 | Reminders | `GET /reminders?from=...&to=...` |
 | Global Catalog | `GET /global-medications?q=...`, `POST /global-medications/:id/import` |
 | Admin | `GET /admin/submissions`, `POST /admin/submissions/:id/approve`, `POST /admin/submissions/:id/reject`, `DELETE /admin/global-medications/:id` |
+
+## Key Features
+
+### Per-Schedule Dosage
+Each time slot in a schedule carries its own dosage amount. When creating or editing a schedule you specify how many pills to take at each time — e.g. 1 pill at 08:00 and 0.5 pills at 20:00. Interval schedules have a single `intervalDosage` field.
+
+### Today's Pills View
+The **Today** tab shows all medications due today, grouped by time, with dosage per slot. Past entries are visually dimmed. Tap any row to jump to the medication detail screen.
+
+### Database Utilities
+```bash
+# Reset all user data (keeps schema and enums):
+pnpm --filter backend db:clean
+```

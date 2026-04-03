@@ -7,7 +7,7 @@ import { initApiStore } from '../../services/api';
 function TabIcon({ label, active }: { label: string; active: boolean }) {
   const icons: Record<string, string> = {
     Medications: '💊',
-    Reminders: '🔔',
+    Today: '🕐',
     Profile: '👤',
   };
   return (
@@ -24,8 +24,8 @@ export default function AppLayout() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <ActivityIndicator size="large" color="#2563eb" />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#080d1a' }}>
+        <ActivityIndicator size="large" color="#3b7cff" />
       </View>
     );
   }
@@ -62,9 +62,9 @@ export default function AppLayout() {
       <Tabs.Screen
         name="reminders"
         options={{
-          title: 'Reminders',
-          tabBarLabel: 'Reminders',
-          tabBarIcon: ({ focused }) => <TabIcon label="Reminders" active={focused} />,
+          title: "Today's Pills",
+          tabBarLabel: 'Today',
+          tabBarIcon: ({ focused }) => <TabIcon label="Today" active={focused} />,
         }}
       />
       <Tabs.Screen

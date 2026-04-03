@@ -1,8 +1,10 @@
 # PrimeCareHub Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-03-28
+Auto-generated from all feature plans. Last updated: 2026-04-03
 
 ## Active Technologies
+- TypeScript 5.4 (all workspaces); Node.js 20 LTS (backend) + NestJS v10, Drizzle ORM 0.32, Zod 3, Expo SDK 53, React Native 0.79, Expo Router v5 (002-per-schedule-dose-view)
+- PostgreSQL 16 — schema migration via drizzle-ki (002-per-schedule-dose-view)
 
 - TypeScript 5.4 (all workspaces); Node.js 20 LTS (backend); React Native 0.76 (mobile) (001-medication-scheduler-saas)
 
@@ -43,6 +45,7 @@ pnpm --filter backend db:seed      # Create admin user from env vars
 - Zod schemas in `packages/shared` are the single validation source for both backend DTOs and mobile forms
 
 ## Recent Changes
+- 002-per-schedule-dose-view: Added TypeScript 5.4 (all workspaces); Node.js 20 LTS (backend) + NestJS v10, Drizzle ORM 0.32, Zod 3, Expo SDK 53, React Native 0.79, Expo Router v5
 
 - 001-medication-scheduler-saas: Added TypeScript 5.4 (all workspaces); Node.js 20 LTS (backend); React Native 0.76 (mobile)
 

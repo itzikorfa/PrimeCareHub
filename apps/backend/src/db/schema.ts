@@ -6,6 +6,7 @@ import {
   text,
   boolean,
   smallint,
+  real,
   jsonb,
   timestamp,
   unique,
@@ -165,8 +166,9 @@ export const schedules = pgTable('schedules', {
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   patternType: schedulePatternEnum('pattern_type').notNull(),
-  timesOfDay: jsonb('times_of_day'), // string[] e.g. ["08:00","20:00"]
+  timeSlots: jsonb('time_slots'), // {time: string, dosage: number}[] for specific_times and days_of_week
   intervalHours: smallint('interval_hours'),
+  intervalDosage: real('interval_dosage'), // dosage per occurrence for interval pattern
   daysOfWeek: jsonb('days_of_week'), // number[] 0-6
   timezone: varchar('timezone', { length: 64 }).notNull().default('UTC'),
   isActive: boolean('is_active').notNull().default(true),

@@ -38,8 +38,9 @@ export class MedicationsService {
         ...s,
         humanReadable: humanReadableSchedule({
           patternType: s.patternType,
-          timesOfDay: s.timesOfDay as string[] | null,
+          timeSlots: s.timeSlots as import('@primecarehuib/shared').TimeSlot[] | null,
           intervalHours: s.intervalHours,
+          intervalDosage: s.intervalDosage,
           daysOfWeek: s.daysOfWeek as number[] | null,
         }),
       })),
