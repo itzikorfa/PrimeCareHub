@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException, Inject } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, Inject } from '@nestjs/common';
 import { eq, and } from 'drizzle-orm';
 import { DRIZZLE, DrizzleDb } from '../../db/drizzle.module';
-import { medications, globalSubmissions } from '../../db/schema';
+import { medications, globalSubmissions, schedules } from '../../db/schema';
+import { humanReadableSchedule } from '@primecarehuib/shared';
 import { deriveIconSpec } from '../../common/utils/icon-spec.util';
 import type { CreateMedicationDto, UpdateMedicationDto } from '@primecarehuib/shared';
 
@@ -24,7 +25,25 @@ export class MedicationsService {
       .where(and(eq(medications.id, id), eq(medications.userId, userId)))
       .limit(1);
     if (!med) throw new NotFoundException('Medication not found');
-    return med;
+
+    const scheduleRows = await this.db
+      .select()
+      .from(schedules)
+      .where(and(eq(schedules.medicationId, id), eq(schedules.userId, userId)))
+      .orderBy(schedules.createdAt);
+
+    return {
+      ...med,
+      schedules: scheduleRows.map((s) => ({
+        ...s,
+        humanReadable: humanReadableSchedule({
+          patternType: s.patternType,
+          timesOfDay: s.timesOfDay as string[] | null,
+          intervalHours: s.intervalHours,
+          daysOfWeek: s.daysOfWeek as number[] | null,
+        }),
+      })),
+    };
   }
 
   async create(userId: string, dto: CreateMedicationDto) {
@@ -95,6 +114,15 @@ export class MedicationsService {
 
   async submitGlobal(userId: string, id: string) {
     const med = await this.findOne(userId, id);
+
+    const [existing] = await this.db
+      .select()
+      .from(globalSubmissions)
+      .where(and(eq(globalSubmissions.medicationId, id), eq(globalSubmissions.status, 'pending')))
+      .limit(1);
+    if (existing) {
+      throw new ConflictException('A pending submission already exists for this medication');
+    }
 
     const [submission] = await this.db
       .insert(globalSubmissions)

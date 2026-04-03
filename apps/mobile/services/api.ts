@@ -48,13 +48,30 @@ export async function apiFetch<T = unknown>(
   };
   if (_accessToken) headers['Authorization'] = `Bearer ${_accessToken}`;
 
-  let res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+  } catch (networkErr) {
+    const err = new Error('Connection error. Check your server is running.') as Error & { status: number; body: unknown; isNetworkError: boolean };
+    err.status = 0;
+    err.body = null;
+    err.isNetworkError = true;
+    throw err;
+  }
 
   if (res.status === 401) {
     const newToken = await tryRefresh();
     if (newToken) {
       headers['Authorization'] = `Bearer ${newToken}`;
-      res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+      try {
+        res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+      } catch {
+        const err = new Error('Connection error. Check your server is running.') as Error & { status: number; body: unknown; isNetworkError: boolean };
+        err.status = 0;
+        err.body = null;
+        err.isNetworkError = true;
+        throw err;
+      }
     }
   }
 

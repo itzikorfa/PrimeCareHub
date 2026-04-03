@@ -78,7 +78,19 @@ PrimeCareHub/
 
 ## Tech Stack
 
-- **Mobile**: Expo SDK 52, React Native 0.76, Expo Router v4, NativeWind v4
-- **Backend**: NestJS v10, Drizzle ORM, PostgreSQL 16
-- **Shared**: TypeScript 5.4, Zod schemas
+- **Mobile**: Expo SDK 53, React Native 0.79, Expo Router v5, NativeWind v4, react-native-svg
+- **Backend**: NestJS v10, Drizzle ORM 0.32, PostgreSQL 16, @nestjs/schedule
+- **Shared**: TypeScript 5.4, Zod schemas, `deriveIconSpec`, `humanReadableSchedule`
 - **Monorepo**: pnpm workspaces + Turborepo
+
+## API Overview
+
+| Resource | Endpoints |
+|----------|-----------|
+| Auth | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/refresh`, `/auth/forgot-password`, `/auth/reset-password` |
+| Users | `GET /users/me`, `PATCH /users/me` |
+| Medications | `GET/POST /medications`, `GET/PATCH/DELETE /medications/:id`, `POST /medications/:id/submit-global`, `DELETE /medications/:id/withdraw-global` |
+| Schedules | `GET/POST /medications/:id/schedules`, `PATCH/DELETE /medications/:id/schedules/:sid` |
+| Reminders | `GET /reminders?from=...&to=...` |
+| Global Catalog | `GET /global-medications?q=...`, `POST /global-medications/:id/import` |
+| Admin | `GET /admin/submissions`, `POST /admin/submissions/:id/approve`, `POST /admin/submissions/:id/reject`, `DELETE /admin/global-medications/:id` |

@@ -1,6 +1,7 @@
 import { View, Text, TouchableOpacity, Alert, ScrollView, ActivityIndicator, Switch } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMedication, useDeleteMedication } from '../../../../hooks/useMedications';
+import { useDeleteSchedule } from '../../../../hooks/useSchedules';
 import { PillIcon } from '../../../../components/PillIcon';
 import { apiFetch } from '../../../../services/api';
 import { useState } from 'react';
@@ -19,6 +20,7 @@ export default function MedicationDetailScreen() {
   const router = useRouter();
   const { data: med, loading, error, refresh } = useMedication(id);
   const { remove, loading: deleting } = useDeleteMedication();
+  const { remove: removeSchedule } = useDeleteSchedule();
   const [submitting, setSubmitting] = useState(false);
 
   if (loading) {
@@ -86,10 +88,48 @@ export default function MedicationDetailScreen() {
         {med.notes && <InfoRow label="Notes" value={med.notes} />}
       </View>
 
-      {/* Schedules placeholder */}
+      {/* Schedules */}
       <View className="px-4 mt-6 mb-2">
-        <Text className="text-gray-900 font-semibold text-base mb-2">Schedules</Text>
-        <Text className="text-gray-400 text-sm">No schedules yet — add one in Phase 8.</Text>
+        <View className="flex-row items-center justify-between mb-3">
+          <Text className="text-gray-900 font-semibold text-base">Schedules</Text>
+          <TouchableOpacity
+            onPress={() => router.push(`/(app)/medications/${id}/schedules/new`)}
+            className="bg-blue-600 rounded-xl px-3 py-1.5"
+          >
+            <Text className="text-white text-xs font-semibold">+ Add</Text>
+          </TouchableOpacity>
+        </View>
+        {(med.schedules as any[])?.length === 0 && (
+          <Text className="text-gray-400 text-sm">No schedules yet.</Text>
+        )}
+        {(med.schedules as any[] | undefined)?.map((s: any) => (
+          <View key={s.id} className="flex-row items-center bg-gray-50 rounded-xl px-3 py-3 mb-2">
+            <View className="flex-1">
+              <Text className="text-gray-800 text-sm font-medium">{s.humanReadable}</Text>
+              <Text className="text-gray-400 text-xs capitalize mt-0.5">{s.patternType.replace(/_/g, ' ')}</Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => router.push(`/(app)/medications/${id}/schedules/${s.id}/edit`)}
+              className="px-2 py-1 mr-2"
+            >
+              <Text className="text-blue-600 text-xs font-medium">Edit</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                Alert.alert('Delete schedule?', s.humanReadable, [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Delete', style: 'destructive',
+                    onPress: async () => { await removeSchedule(id, s.id); await refresh(); },
+                  },
+                ]);
+              }}
+              className="px-2 py-1"
+            >
+              <Text className="text-red-400 text-xs font-medium">Delete</Text>
+            </TouchableOpacity>
+          </View>
+        ))}
       </View>
 
       {/* Share with community */}
