@@ -5,6 +5,7 @@ import { HealthModule } from './modules/health/health.module';
 import { DrizzleModule } from './db/drizzle.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { MedicationsModule } from './modules/medications/medications.module';
 
 @Module({
   imports: [
@@ -14,7 +15,8 @@ import { UsersModule } from './modules/users/users.module';
     HealthModule,
     AuthModule,
     UsersModule,
-    // Added in Phase 4+: MedicationsModule, SchedulesModule, RemindersModule, GlobalCatalogModule, AdminModule
+    MedicationsModule,
+    // Added in Phase 5+: SchedulesModule, RemindersModule, GlobalCatalogModule, AdminModule
   ],
 })
 export class AppModule {}

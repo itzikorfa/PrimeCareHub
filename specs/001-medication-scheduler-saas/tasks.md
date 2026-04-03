@@ -118,28 +118,28 @@
 
 ### Backend — Medications Module
 
-- [ ] T036 [P] [US2] Create `apps/backend/src/common/utils/icon-spec.util.ts` — import `deriveIconSpec` from `@primecarehuib/shared` and re-export; this is called on every medication create/update
-- [ ] T037 [US2] Create `apps/backend/src/modules/medications/medications.service.ts` with: `findAll(userId)`, `findOne(userId, id)` (throws 404 if not owned), `create(userId, dto)` (derives and stores iconSpec), `update(userId, id, dto)` (re-derives iconSpec on every update), `delete(userId, id)` (cascades via FK: schedules delete → reminders cancel; also calls withdrawGlobalSubmission if pending)
-- [ ] T038 [US2] Create `apps/backend/src/modules/medications/medications.controller.ts` with endpoints from `contracts/api.md` Medications section: `GET /medications`, `POST /medications`, `GET /medications/:id`, `PATCH /medications/:id`, `DELETE /medications/:id`; all protected with `JwtAuthGuard`; validate with `CreateMedicationDto` / `UpdateMedicationDto` (class-validator DTOs wrapping shared Zod schemas)
-- [ ] T039 [US2] Create `apps/backend/src/modules/medications/medications.module.ts`; wire into `AppModule`
+- [x] T036 [P] [US2] Create `apps/backend/src/common/utils/icon-spec.util.ts` — import `deriveIconSpec` from `@primecarehuib/shared` and re-export; this is called on every medication create/update
+- [x] T037 [US2] Create `apps/backend/src/modules/medications/medications.service.ts` with: `findAll(userId)`, `findOne(userId, id)` (throws 404 if not owned), `create(userId, dto)` (derives and stores iconSpec), `update(userId, id, dto)` (re-derives iconSpec on every update), `delete(userId, id)` (cascades via FK: schedules delete → reminders cancel; also calls withdrawGlobalSubmission if pending)
+- [x] T038 [US2] Create `apps/backend/src/modules/medications/medications.controller.ts` with endpoints from `contracts/api.md` Medications section: `GET /medications`, `POST /medications`, `GET /medications/:id`, `PATCH /medications/:id`, `DELETE /medications/:id`; all protected with `JwtAuthGuard`; validate with `CreateMedicationDto` / `UpdateMedicationDto` (class-validator DTOs wrapping shared Zod schemas)
+- [x] T039 [US2] Create `apps/backend/src/modules/medications/medications.module.ts`; wire into `AppModule`
 
 ### Mobile — PillIcon Component
 
-- [ ] T040 [P] [US2] Create `apps/mobile/components/PillIcon/shapes/RoundPill.tsx` — renders `<Svg>` with `<Circle>` fill=color, appropriate radius for sizeLabel (small=10, medium=14, large=18 px radius)
-- [ ] T040b [P] [US2] Create `apps/mobile/components/PillIcon/shapes/OvalPill.tsx` — renders `<Svg>` with `<Ellipse>` for oval, or a rounded `<Rect>` with full corner radius for capsule shape
-- [ ] T040c [P] [US2] Create `apps/mobile/components/PillIcon/shapes/Syringe.tsx` — renders `<Svg>` with `<G>` composing: syringe barrel (`<Rect>` rounded), plunger (`<Rect>` narrow), needle (`<Rect>` very thin), fill=color
-- [ ] T040d [P] [US2] Create `apps/mobile/components/PillIcon/shapes/TabletPill.tsx` — renders a `<Rect>` with slight corner radius and a center line (`<Line>`) indicating a scored tablet
-- [ ] T041 [US2] Create `apps/mobile/components/PillIcon/PillIcon.tsx` — accepts `IconSpec` prop; if `isInjection` renders `<Syringe>`; else renders the matching shape component; if `units > 1` renders N copies in a row with 4px gap using `<View style={{ flexDirection: 'row', gap: 4 }}>` repeated units times; export size variants (sm=24px, md=40px, lg=64px) via `size` prop
-- [ ] T041b [US2] Create `apps/mobile/components/PillIcon/index.ts` barrel export
+- [x] T040 [P] [US2] Create `apps/mobile/components/PillIcon/shapes/RoundPill.tsx` — renders `<Svg>` with `<Circle>` fill=color, appropriate radius for sizeLabel (small=10, medium=14, large=18 px radius)
+- [x] T040b [P] [US2] Create `apps/mobile/components/PillIcon/shapes/OvalPill.tsx` — renders `<Svg>` with `<Ellipse>` for oval, or a rounded `<Rect>` with full corner radius for capsule shape
+- [x] T040c [P] [US2] Create `apps/mobile/components/PillIcon/shapes/Syringe.tsx` — renders `<Svg>` with `<G>` composing: syringe barrel (`<Rect>` rounded), plunger (`<Rect>` narrow), needle (`<Rect>` very thin), fill=color
+- [x] T040d [P] [US2] Create `apps/mobile/components/PillIcon/shapes/TabletPill.tsx` — renders a `<Rect>` with slight corner radius and a center line (`<Line>`) indicating a scored tablet
+- [x] T041 [US2] Create `apps/mobile/components/PillIcon/PillIcon.tsx` — accepts `IconSpec` prop; if `isInjection` renders `<Syringe>`; else renders the matching shape component; if `units > 1` renders N copies in a row with 4px gap using `<View style={{ flexDirection: 'row', gap: 4 }}>` repeated units times; export size variants (sm=24px, md=40px, lg=64px) via `size` prop
+- [x] T041b [US2] Create `apps/mobile/components/PillIcon/index.ts` barrel export
 
 ### Mobile — Medication Screens
 
-- [ ] T042 [US2] Create `apps/mobile/hooks/useMedications.ts` — typed hooks wrapping api.ts calls: `useMedicationList()`, `useMedication(id)`, `useCreateMedication()`, `useUpdateMedication()`, `useDeleteMedication()`; use React state or SWR-style pattern
-- [ ] T043 [US2] Create `apps/mobile/components/MedicationForm/MedicationForm.tsx` — controlled form with fields: name (TextInput), type (picker: pill/injection/liquid/other), shape (picker, shown only when type=pill), color (TextInput), sizeLabel (picker: small/medium/large), unitsPerDose (numeric input 1-99), constraints (multi-select checkboxes), noEatHoursAfter (shown only when do_not_eat_after constraint checked), notes (TextInput multiline); calls `deriveIconSpec` from `@primecarehuib/shared` on every field change and renders live `<PillIcon size="lg">` preview below the form
-- [ ] T044 [US2] Create `apps/mobile/app/(app)/medications/index.tsx` — fetch medication list; render FlatList with each row showing: `<PillIcon size="sm" spec={med.iconSpec} />`, medication name, type badge; "+" FAB navigates to `/medications/new`; empty state message "No medications yet — add your first one"
-- [ ] T045 [US2] Create `apps/mobile/app/(app)/medications/new.tsx` — renders `<MedicationForm>` in create mode; on submit calls create API; on success navigates to `/medications/[id]`
-- [ ] T046 [US2] Create `apps/mobile/app/(app)/medications/[id]/index.tsx` — medication detail screen: full properties, large `<PillIcon size="lg">`, schedule list (placeholder for now), Edit button, Delete button (with confirmation alert); "Share with community" toggle (shows pending status if already submitted)
-- [ ] T047 [US2] Create `apps/mobile/app/(app)/medications/[id]/edit.tsx` — renders `<MedicationForm>` pre-populated; on submit calls update API; navigate back to detail screen
+- [x] T042 [US2] Create `apps/mobile/hooks/useMedications.ts` — typed hooks wrapping api.ts calls: `useMedicationList()`, `useMedication(id)`, `useCreateMedication()`, `useUpdateMedication()`, `useDeleteMedication()`; use React state or SWR-style pattern
+- [x] T043 [US2] Create `apps/mobile/components/MedicationForm/MedicationForm.tsx` — controlled form with fields: name (TextInput), type (picker: pill/injection/liquid/other), shape (picker, shown only when type=pill), color (TextInput), sizeLabel (picker: small/medium/large), unitsPerDose (numeric input 1-99), constraints (multi-select checkboxes), noEatHoursAfter (shown only when do_not_eat_after constraint checked), notes (TextInput multiline); calls `deriveIconSpec` from `@primecarehuib/shared` on every field change and renders live `<PillIcon size="lg">` preview below the form
+- [x] T044 [US2] Create `apps/mobile/app/(app)/medications/index.tsx` — fetch medication list; render FlatList with each row showing: `<PillIcon size="sm" spec={med.iconSpec} />`, medication name, type badge; "+" FAB navigates to `/medications/new`; empty state message "No medications yet — add your first one"
+- [x] T045 [US2] Create `apps/mobile/app/(app)/medications/new.tsx` — renders `<MedicationForm>` in create mode; on submit calls create API; on success navigates to `/medications/[id]`
+- [x] T046 [US2] Create `apps/mobile/app/(app)/medications/[id]/index.tsx` — medication detail screen: full properties, large `<PillIcon size="lg">`, schedule list (placeholder for now), Edit button, Delete button (with confirmation alert); "Share with community" toggle (shows pending status if already submitted)
+- [x] T047 [US2] Create `apps/mobile/app/(app)/medications/[id]/edit.tsx` — renders `<MedicationForm>` pre-populated; on submit calls update API; navigate back to detail screen
 
 **Checkpoint**: Full medication CRUD works on web and native simulator; live PillIcon preview updates as shape/color/type changes in the form; different shapes (round/oval/capsule/injection) render distinctly.
 
