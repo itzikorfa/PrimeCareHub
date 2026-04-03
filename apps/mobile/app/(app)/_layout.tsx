@@ -35,11 +35,20 @@ export default function AppLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#2563eb',
-        tabBarInactiveTintColor: '#9ca3af',
-        headerStyle: { backgroundColor: '#2563eb' },
-        headerTintColor: '#fff',
-        headerTitleStyle: { fontWeight: '600' },
+        tabBarActiveTintColor: '#3b7cff',
+        tabBarInactiveTintColor: '#3a4a66',
+        tabBarStyle: {
+          backgroundColor: '#0a0f1e',
+          borderTopColor: '#1a2740',
+          borderTopWidth: 1,
+          paddingBottom: 4,
+          height: 60,
+        },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+        headerStyle: { backgroundColor: '#080d1a' },
+        headerTintColor: '#f0f4ff',
+        headerTitleStyle: { fontWeight: '700', letterSpacing: -0.3 },
+        headerShadowVisible: false,
       }}
     >
       <Tabs.Screen

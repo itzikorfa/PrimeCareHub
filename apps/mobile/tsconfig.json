@@ -1,5 +1,7 @@
 {
-  "compilerOptions": {},
+  "compilerOptions": {
+    "jsxImportSource": "nativewind"
+  },
   "extends": "expo/tsconfig.base",
   "include": [
     "**/*.ts",

@@ -1,11 +1,17 @@
 import { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  ScrollView, Switch, ActivityIndicator,
+  ScrollView, ActivityIndicator, StyleSheet,
 } from 'react-native';
 import { deriveIconSpec } from '@primecarehuib/shared';
 import { PillIcon } from '../PillIcon';
 import type { CreateMedicationDto, MedicationConstraint, IconSpec } from '@primecarehuib/shared';
+
+const C = {
+  bg: '#080d1a', card: '#0f1829', border: '#1a2740',
+  white: '#f0f4ff', muted: '#6b7fa8', mutedLight: '#8fa0c4',
+  blue: '#3b7cff', blueDim: '#1e3a6e',
+};
 
 type FormValues = {
   name: string;
@@ -26,25 +32,27 @@ interface Props {
   loading?: boolean;
 }
 
-function OptionRow<T extends string>({
-  label, value, options, onChange,
-}: { label: string; value: T; options: { label: string; value: T }[]; onChange: (v: T) => void }) {
+function Section({ label }: { label: string }) {
+  return <Text style={s.sectionLabel}>{label}</Text>;
+}
+
+function Chips<T extends string>({
+  value, options, onChange,
+}: { value: T; options: { label: string; value: T }[]; onChange: (v: T) => void }) {
   return (
-    <View className="mb-4">
-      <Text className="text-sm font-medium text-gray-700 mb-2">{label}</Text>
-      <View className="flex-row flex-wrap gap-2">
-        {options.map((o) => (
+    <View style={s.chips}>
+      {options.map((o) => {
+        const active = value === o.value;
+        return (
           <TouchableOpacity
             key={o.value}
             onPress={() => onChange(o.value)}
-            className={`px-3 py-2 rounded-xl border ${value === o.value ? 'bg-blue-600 border-blue-600' : 'border-gray-200 bg-white'}`}
+            style={[s.chip, active && s.chipActive]}
           >
-            <Text className={`text-sm font-medium ${value === o.value ? 'text-white' : 'text-gray-700'}`}>
-              {o.label}
-            </Text>
+            <Text style={[s.chipText, active && s.chipTextActive]}>{o.label}</Text>
           </TouchableOpacity>
-        ))}
-      </View>
+        );
+      })}
     </View>
   );
 }
@@ -71,7 +79,7 @@ export function MedicationForm({ initial, onSubmit, submitLabel = 'Save', loadin
     color: initial?.color ?? '#3b82f6',
     sizeLabel: initial?.sizeLabel ?? 'medium',
     unitsPerDose: initial?.unitsPerDose ?? 1,
-    constraints: initial?.constraints ?? [],
+    constraints: (initial?.constraints as MedicationConstraint[]) ?? [],
     noEatHoursAfter: initial?.noEatHoursAfter ?? null,
     notes: initial?.notes ?? '',
   });
@@ -116,30 +124,33 @@ export function MedicationForm({ initial, onSubmit, submitLabel = 'Save', loadin
   }
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerClassName="px-4 py-6">
+    <ScrollView style={s.root} contentContainerStyle={s.content}>
       {/* Live preview */}
-      <View className="bg-gray-50 border border-gray-100 rounded-2xl items-center py-8 mb-6">
+      <View style={s.preview}>
         <PillIcon spec={iconSpec} size="lg" />
-        <Text className="text-gray-400 text-xs mt-3">Live preview</Text>
+        <Text style={s.previewLabel}>Live preview</Text>
       </View>
 
-      {error ? (
-        <View className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-4">
-          <Text className="text-red-600 text-sm">{error}</Text>
+      {!!error && (
+        <View style={s.errorBox}>
+          <Text style={s.errorText}>{error}</Text>
         </View>
-      ) : null}
+      )}
 
       {/* Name */}
-      <Text className="text-sm font-medium text-gray-700 mb-1">Name</Text>
+      <Section label="NAME" />
       <TextInput
-        className="border border-gray-200 rounded-xl px-4 py-3 mb-4 text-gray-900"
+        style={s.input}
         placeholder="e.g. Aspirin"
+        placeholderTextColor={C.muted}
         value={values.name}
         onChangeText={(v) => set('name', v)}
+        keyboardAppearance="dark"
       />
 
-      <OptionRow
-        label="Type"
+      {/* Type */}
+      <Section label="TYPE" />
+      <Chips
         value={values.type}
         options={[
           { label: 'Pill', value: 'pill' },
@@ -150,42 +161,50 @@ export function MedicationForm({ initial, onSubmit, submitLabel = 'Save', loadin
         onChange={(v) => set('type', v)}
       />
 
+      {/* Shape */}
       {values.type === 'pill' && (
-        <OptionRow
-          label="Shape"
-          value={values.shape ?? 'round'}
-          options={[
-            { label: 'Round', value: 'round' },
-            { label: 'Oval', value: 'oval' },
-            { label: 'Capsule', value: 'capsule' },
-            { label: 'Tablet', value: 'tablet' },
-          ]}
-          onChange={(v) => set('shape', v as FormValues['shape'])}
-        />
+        <>
+          <Section label="SHAPE" />
+          <Chips
+            value={values.shape ?? 'round'}
+            options={[
+              { label: 'Round', value: 'round' },
+              { label: 'Oval', value: 'oval' },
+              { label: 'Capsule', value: 'capsule' },
+              { label: 'Tablet', value: 'tablet' },
+            ]}
+            onChange={(v) => set('shape', v as FormValues['shape'])}
+          />
+        </>
       )}
 
       {/* Color */}
-      <Text className="text-sm font-medium text-gray-700 mb-2">Color</Text>
-      <View className="flex-row flex-wrap gap-3 mb-4">
+      <Section label="COLOR" />
+      <View style={s.colorRow}>
         {COLOR_PRESETS.map((c) => (
           <TouchableOpacity
             key={c}
             onPress={() => set('color', c)}
-            style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c,
-              borderWidth: values.color === c ? 3 : 1,
-              borderColor: values.color === c ? '#2563eb' : '#e5e7eb' }}
+            style={[
+              s.colorSwatch,
+              { backgroundColor: c },
+              values.color === c && s.colorSwatchActive,
+            ]}
           />
         ))}
         <TextInput
-          className="border border-gray-200 rounded-xl px-3 py-1 text-xs w-28"
+          style={s.colorInput}
           placeholder="#hex"
+          placeholderTextColor={C.muted}
           value={values.color}
           onChangeText={(v) => set('color', v)}
+          keyboardAppearance="dark"
         />
       </View>
 
-      <OptionRow
-        label="Size"
+      {/* Size */}
+      <Section label="SIZE" />
+      <Chips
         value={values.sizeLabel}
         options={[
           { label: 'Small', value: 'small' },
@@ -196,35 +215,35 @@ export function MedicationForm({ initial, onSubmit, submitLabel = 'Save', loadin
       />
 
       {/* Units */}
-      <Text className="text-sm font-medium text-gray-700 mb-2">Units per dose</Text>
-      <View className="flex-row items-center gap-4 mb-4">
+      <Section label="UNITS PER DOSE" />
+      <View style={s.stepper}>
         <TouchableOpacity
           onPress={() => set('unitsPerDose', Math.max(1, values.unitsPerDose - 1))}
-          className="w-10 h-10 rounded-full border border-gray-200 items-center justify-center"
+          style={s.stepBtn}
         >
-          <Text className="text-xl text-gray-600">−</Text>
+          <Text style={s.stepBtnText}>−</Text>
         </TouchableOpacity>
-        <Text className="text-2xl font-bold text-gray-900 w-8 text-center">{values.unitsPerDose}</Text>
+        <Text style={s.stepVal}>{values.unitsPerDose}</Text>
         <TouchableOpacity
           onPress={() => set('unitsPerDose', Math.min(99, values.unitsPerDose + 1))}
-          className="w-10 h-10 rounded-full border border-gray-200 items-center justify-center"
+          style={s.stepBtn}
         >
-          <Text className="text-xl text-gray-600">+</Text>
+          <Text style={s.stepBtnText}>+</Text>
         </TouchableOpacity>
       </View>
 
       {/* Constraints */}
-      <Text className="text-sm font-medium text-gray-700 mb-2">Constraints</Text>
-      <View className="flex-row flex-wrap gap-2 mb-4">
+      <Section label="CONSTRAINTS" />
+      <View style={s.chips}>
         {CONSTRAINTS.map(({ label, value }) => {
           const active = values.constraints.includes(value);
           return (
             <TouchableOpacity
               key={value}
               onPress={() => toggleConstraint(value)}
-              className={`px-3 py-2 rounded-xl border ${active ? 'bg-blue-600 border-blue-600' : 'border-gray-200 bg-white'}`}
+              style={[s.chip, active && s.chipActive]}
             >
-              <Text className={`text-sm ${active ? 'text-white' : 'text-gray-600'}`}>{label}</Text>
+              <Text style={[s.chipText, active && s.chipTextActive]}>{label}</Text>
             </TouchableOpacity>
           );
         })}
@@ -232,38 +251,145 @@ export function MedicationForm({ initial, onSubmit, submitLabel = 'Save', loadin
 
       {values.constraints.includes('no_eat_after') && (
         <>
-          <Text className="text-sm font-medium text-gray-700 mb-1">No eating for (hours after)</Text>
+          <Section label="NO EATING FOR (HOURS AFTER)" />
           <TextInput
-            className="border border-gray-200 rounded-xl px-4 py-3 mb-4 text-gray-900 w-24"
+            style={[s.input, { width: 100 }]}
             keyboardType="numeric"
-            placeholder="e.g. 2"
+            placeholder="2"
+            placeholderTextColor={C.muted}
             value={values.noEatHoursAfter?.toString() ?? ''}
             onChangeText={(v) => set('noEatHoursAfter', v ? parseInt(v, 10) : null)}
+            keyboardAppearance="dark"
           />
         </>
       )}
 
       {/* Notes */}
-      <Text className="text-sm font-medium text-gray-700 mb-1">Notes (optional)</Text>
+      <Section label="NOTES (OPTIONAL)" />
       <TextInput
-        className="border border-gray-200 rounded-xl px-4 py-3 mb-6 text-gray-900"
+        style={[s.input, s.textarea]}
         placeholder="Any additional notes…"
+        placeholderTextColor={C.muted}
         multiline
         numberOfLines={3}
         value={values.notes}
         onChangeText={(v) => set('notes', v)}
-        style={{ height: 80, textAlignVertical: 'top' }}
+        keyboardAppearance="dark"
       />
 
-      <TouchableOpacity
-        className="bg-blue-600 rounded-2xl py-4 items-center"
-        onPress={handleSubmit}
-        disabled={loading}
-      >
-        {loading ? <ActivityIndicator color="#fff" /> : (
-          <Text className="text-white font-semibold text-base">{submitLabel}</Text>
+      {/* Submit */}
+      <TouchableOpacity style={s.submitBtn} onPress={handleSubmit} disabled={loading}>
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={s.submitText}>{submitLabel}</Text>
         )}
       </TouchableOpacity>
     </ScrollView>
   );
 }
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 },
+
+  preview: {
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 20,
+    alignItems: 'center',
+    paddingVertical: 32,
+    marginBottom: 24,
+  },
+  previewLabel: { fontSize: 11, color: C.muted, marginTop: 12, fontWeight: '500', letterSpacing: 0.5 },
+
+  errorBox: {
+    backgroundColor: '#ff6b6b22',
+    borderWidth: 1,
+    borderColor: '#ff6b6b44',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginBottom: 20,
+  },
+  errorText: { color: '#ff6b6b', fontSize: 13 },
+
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: C.muted,
+    letterSpacing: 1.2,
+    marginBottom: 10,
+    marginTop: 20,
+    textTransform: 'uppercase',
+  },
+
+  input: {
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+    color: C.white,
+    marginBottom: 4,
+  },
+  textarea: { minHeight: 80, textAlignVertical: 'top' },
+
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: C.border,
+    backgroundColor: C.card,
+  },
+  chipActive: { backgroundColor: C.blue, borderColor: C.blue },
+  chipText: { fontSize: 13, color: C.mutedLight, fontWeight: '500' },
+  chipTextActive: { color: '#fff' },
+
+  colorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 4 },
+  colorSwatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: 'transparent' },
+  colorSwatchActive: { borderColor: C.blue, transform: [{ scale: 1.15 }] },
+  colorInput: {
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 13,
+    color: C.white,
+    width: 90,
+  },
+
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 4 },
+  stepBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepBtnText: { color: C.white, fontSize: 22, fontWeight: '300' },
+  stepVal: { fontSize: 28, fontWeight: '800', color: C.white, width: 48, textAlign: 'center', letterSpacing: -0.5 },
+
+  submitBtn: {
+    backgroundColor: C.blue,
+    borderRadius: 16,
+    paddingVertical: 18,
+    alignItems: 'center',
+    marginTop: 32,
+    shadowColor: C.blue,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 20,
+  },
+  submitText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+});

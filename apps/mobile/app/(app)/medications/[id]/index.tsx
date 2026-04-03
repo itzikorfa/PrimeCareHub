@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, Alert, ScrollView, ActivityIndicator, Switch } from 'react-native';
+import { View, Text, TouchableOpacity, Alert, ScrollView, ActivityIndicator, Switch, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMedication, useDeleteMedication } from '../../../../hooks/useMedications';
 import { useDeleteSchedule } from '../../../../hooks/useSchedules';
@@ -6,11 +6,23 @@ import { PillIcon } from '../../../../components/PillIcon';
 import { apiFetch } from '../../../../services/api';
 import { useState } from 'react';
 
+const C = {
+  bg: '#080d1a',
+  card: '#0f1829',
+  border: '#1a2740',
+  white: '#f0f4ff',
+  muted: '#6b7fa8',
+  blue: '#3b7cff',
+  teal: '#34d399',
+  amber: '#fbbf24',
+  red: '#ff6b6b',
+};
+
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <View className="flex-row justify-between py-3 border-b border-gray-50">
-      <Text className="text-gray-500 text-sm">{label}</Text>
-      <Text className="text-gray-900 text-sm font-medium capitalize">{value}</Text>
+    <View style={s.infoRow}>
+      <Text style={s.infoLabel}>{label}</Text>
+      <Text style={s.infoValue}>{value}</Text>
     </View>
   );
 }
@@ -24,10 +36,10 @@ export default function MedicationDetailScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   if (loading) {
-    return <View className="flex-1 items-center justify-center bg-white"><ActivityIndicator size="large" color="#2563eb" /></View>;
+    return <View style={s.center}><ActivityIndicator size="large" color={C.blue} /></View>;
   }
   if (error || !med) {
-    return <View className="flex-1 items-center justify-center bg-white"><Text className="text-red-500">{error ?? 'Not found'}</Text></View>;
+    return <View style={s.center}><Text style={{ color: C.red }}>{error ?? 'Not found'}</Text></View>;
   }
 
   function confirmDelete() {
@@ -35,10 +47,7 @@ export default function MedicationDetailScreen() {
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete', style: 'destructive',
-        onPress: async () => {
-          await remove(id);
-          router.replace('/(app)/medications');
-        },
+        onPress: async () => { await remove(id); router.replace('/(app)/medications'); },
       },
     ]);
   }
@@ -54,120 +63,241 @@ export default function MedicationDetailScreen() {
     }
   }
 
-  const STATUS_BADGE: Record<string, { bg: string; fg: string; label: string }> = {
-    pending:  { bg: 'bg-yellow-100', fg: 'text-yellow-700', label: 'Pending approval' },
-    approved: { bg: 'bg-green-100',  fg: 'text-green-700',  label: 'In global catalog' },
-    private:  { bg: 'bg-gray-100',   fg: 'text-gray-500',   label: 'Private' },
+  const STATUS: Record<string, { bg: string; fg: string; dot: string; label: string }> = {
+    pending:  { bg: '#fbbf2422', fg: C.amber, dot: C.amber, label: 'Pending approval' },
+    approved: { bg: '#34d39922', fg: C.teal, dot: C.teal, label: 'In global catalog' },
+    private:  { bg: '#6b7fa822', fg: C.muted, dot: C.muted, label: 'Private' },
   };
-  const badge = STATUS_BADGE[med.globalStatus] ?? STATUS_BADGE.private;
+  const st = STATUS[med.globalStatus] ?? STATUS.private;
 
   return (
-    <ScrollView className="flex-1 bg-white">
+    <ScrollView style={s.root} contentContainerStyle={{ paddingBottom: 40 }}>
+
       {/* Hero */}
-      <View className="bg-blue-50 items-center py-10">
-        <PillIcon spec={med.iconSpec} size="lg" />
-        <Text className="text-2xl font-bold text-gray-900 mt-4">{med.name}</Text>
-        <View className={`${badge.bg} rounded-full px-3 py-1 mt-2`}>
-          <Text className={`${badge.fg} text-xs font-medium`}>{badge.label}</Text>
+      <View style={s.hero}>
+        <View style={s.heroGlow} />
+        <View style={s.heroIcon}>
+          <PillIcon spec={med.iconSpec as any} size="lg" />
+        </View>
+        <Text style={s.heroName}>{med.name}</Text>
+        <View style={[s.badge, { backgroundColor: st.bg }]}>
+          <View style={[s.badgeDot, { backgroundColor: st.dot }]} />
+          <Text style={[s.badgeLabel, { color: st.fg }]}>{st.label}</Text>
         </View>
       </View>
 
       {/* Details */}
-      <View className="px-4 mt-4">
+      <View style={s.card}>
+        <Text style={s.cardTitle}>Details</Text>
         <InfoRow label="Type" value={med.type} />
         {med.shape && <InfoRow label="Shape" value={med.shape} />}
         <InfoRow label="Color" value={med.color} />
         <InfoRow label="Size" value={med.sizeLabel} />
         <InfoRow label="Units per dose" value={String(med.unitsPerDose)} />
-        {med.constraints?.length > 0 && (
+        {(med.constraints as string[])?.length > 0 && (
           <InfoRow label="Constraints" value={(med.constraints as string[]).join(', ').replace(/_/g, ' ')} />
         )}
-        {med.noEatHoursAfter && (
-          <InfoRow label="No eating after" value={`${med.noEatHoursAfter} hours`} />
-        )}
+        {med.noEatHoursAfter && <InfoRow label="No eating after" value={`${med.noEatHoursAfter} hours`} />}
         {med.notes && <InfoRow label="Notes" value={med.notes} />}
       </View>
 
       {/* Schedules */}
-      <View className="px-4 mt-6 mb-2">
-        <View className="flex-row items-center justify-between mb-3">
-          <Text className="text-gray-900 font-semibold text-base">Schedules</Text>
+      <View style={s.card}>
+        <View style={s.cardHeader}>
+          <Text style={s.cardTitle}>Schedules</Text>
           <TouchableOpacity
             onPress={() => router.push(`/(app)/medications/${id}/schedules/new`)}
-            className="bg-blue-600 rounded-xl px-3 py-1.5"
+            style={s.addBtn}
           >
-            <Text className="text-white text-xs font-semibold">+ Add</Text>
+            <Text style={s.addBtnText}>+ Add</Text>
           </TouchableOpacity>
         </View>
         {(med.schedules as any[])?.length === 0 && (
-          <Text className="text-gray-400 text-sm">No schedules yet.</Text>
+          <Text style={s.emptyText}>No schedules yet.</Text>
         )}
-        {(med.schedules as any[] | undefined)?.map((s: any) => (
-          <View key={s.id} className="flex-row items-center bg-gray-50 rounded-xl px-3 py-3 mb-2">
-            <View className="flex-1">
-              <Text className="text-gray-800 text-sm font-medium">{s.humanReadable}</Text>
-              <Text className="text-gray-400 text-xs capitalize mt-0.5">{s.patternType.replace(/_/g, ' ')}</Text>
+        {(med.schedules as any[] | undefined)?.map((sc: any) => (
+          <View key={sc.id} style={s.scheduleRow}>
+            <View style={s.scheduleIcon}>
+              <Text style={{ fontSize: 16 }}>⏱</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.scheduleHuman}>{sc.humanReadable}</Text>
+              <Text style={s.scheduleSub}>{sc.patternType.replace(/_/g, ' ')}</Text>
             </View>
             <TouchableOpacity
-              onPress={() => router.push(`/(app)/medications/${id}/schedules/${s.id}/edit`)}
-              className="px-2 py-1 mr-2"
+              onPress={() => router.push(`/(app)/medications/${id}/schedules/${sc.id}/edit`)}
+              style={s.scheduleAction}
             >
-              <Text className="text-blue-600 text-xs font-medium">Edit</Text>
+              <Text style={{ color: C.blue, fontSize: 12, fontWeight: '600' }}>Edit</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => {
-                Alert.alert('Delete schedule?', s.humanReadable, [
-                  { text: 'Cancel', style: 'cancel' },
-                  {
-                    text: 'Delete', style: 'destructive',
-                    onPress: async () => { await removeSchedule(id, s.id); await refresh(); },
-                  },
-                ]);
-              }}
-              className="px-2 py-1"
+              onPress={() => Alert.alert('Delete schedule?', sc.humanReadable, [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Delete', style: 'destructive', onPress: async () => { await removeSchedule(id, sc.id); await refresh(); } },
+              ])}
+              style={s.scheduleAction}
             >
-              <Text className="text-red-400 text-xs font-medium">Delete</Text>
+              <Text style={{ color: C.red, fontSize: 12, fontWeight: '600' }}>Delete</Text>
             </TouchableOpacity>
           </View>
         ))}
       </View>
 
-      {/* Share with community */}
-      <View className="mx-4 mt-4 bg-gray-50 border border-gray-100 rounded-2xl px-4 py-4">
-        <View className="flex-row items-center justify-between">
-          <View className="flex-1 mr-4">
-            <Text className="text-gray-900 font-medium text-sm">Share with community</Text>
-            <Text className="text-gray-400 text-xs mt-0.5">
-              Submit for admin review to appear in the global catalog.
-            </Text>
+      {/* Community share */}
+      <View style={s.card}>
+        <View style={s.cardHeader}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.cardTitle}>Share with community</Text>
+            <Text style={s.cardSub}>Submit for review to appear in the global catalog.</Text>
           </View>
           <Switch
             value={med.globalStatus !== 'private'}
             onValueChange={toggleGlobal}
             disabled={submitting || med.globalStatus === 'approved'}
-            trackColor={{ true: '#2563eb' }}
+            trackColor={{ true: C.blue, false: C.border }}
+            thumbColor={C.white}
           />
         </View>
       </View>
 
       {/* Actions */}
-      <View className="px-4 mt-6 mb-10 gap-3">
+      <View style={s.actions}>
         <TouchableOpacity
           onPress={() => router.push(`/(app)/medications/${id}/edit`)}
-          className="bg-blue-600 rounded-2xl py-4 items-center"
+          style={s.editBtn}
         >
-          <Text className="text-white font-semibold">Edit Medication</Text>
+          <Text style={s.editBtnText}>Edit Medication</Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={confirmDelete}
           disabled={deleting}
-          className="border border-red-200 rounded-2xl py-4 items-center"
+          style={s.deleteBtn}
         >
-          <Text className="text-red-500 font-semibold">
-            {deleting ? 'Deleting…' : 'Delete Medication'}
-          </Text>
+          <Text style={s.deleteBtnText}>{deleting ? 'Deleting…' : 'Delete Medication'}</Text>
         </TouchableOpacity>
       </View>
+
     </ScrollView>
   );
 }
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
+
+  hero: {
+    alignItems: 'center',
+    paddingVertical: 48,
+    paddingHorizontal: 24,
+    overflow: 'hidden',
+  },
+  heroGlow: {
+    position: 'absolute',
+    top: -60,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: '#3b7cff',
+    opacity: 0.08,
+    alignSelf: 'center',
+  },
+  heroIcon: {
+    width: 88,
+    height: 88,
+    borderRadius: 24,
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  heroName: { fontSize: 26, fontWeight: '800', color: C.white, letterSpacing: -0.5, marginBottom: 12 },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  badgeDot: { width: 6, height: 6, borderRadius: 3 },
+  badgeLabel: { fontSize: 12, fontWeight: '600' },
+
+  card: {
+    backgroundColor: C.card,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: C.border,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    marginBottom: 12,
+  },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  cardTitle: { fontSize: 13, fontWeight: '700', color: C.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 8 },
+  cardSub: { fontSize: 12, color: C.muted, marginTop: 2 },
+  emptyText: { fontSize: 13, color: C.muted, paddingBottom: 4 },
+
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderColor: C.border,
+  },
+  infoLabel: { fontSize: 14, color: C.muted },
+  infoValue: { fontSize: 14, color: C.white, fontWeight: '500', textTransform: 'capitalize' },
+
+  addBtn: {
+    backgroundColor: '#1e3a6e44',
+    borderWidth: 1,
+    borderColor: C.blue + '55',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  addBtnText: { color: C.blue, fontSize: 12, fontWeight: '700' },
+
+  scheduleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderColor: C.border,
+    gap: 10,
+  },
+  scheduleIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: C.bg,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scheduleHuman: { fontSize: 14, color: C.white, fontWeight: '500' },
+  scheduleSub: { fontSize: 11, color: C.muted, marginTop: 2, textTransform: 'capitalize' },
+  scheduleAction: { paddingHorizontal: 4, paddingVertical: 6 },
+
+  actions: { paddingHorizontal: 20, paddingTop: 8, gap: 10 },
+  editBtn: {
+    backgroundColor: C.blue,
+    borderRadius: 16,
+    paddingVertical: 16,
+    alignItems: 'center',
+    shadowColor: C.blue,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+  },
+  editBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  deleteBtn: {
+    borderWidth: 1,
+    borderColor: C.red + '55',
+    borderRadius: 16,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  deleteBtnText: { color: C.red, fontSize: 15, fontWeight: '600' },
+});

@@ -1,35 +1,32 @@
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMedicationList } from '../../../hooks/useMedications';
 import { PillIcon } from '../../../components/PillIcon';
 import type { Medication } from '@primecarehuib/shared';
 
-function MedicationRow({ med, onPress }: { med: Medication; onPress: () => void }) {
-  const TYPE_COLORS: Record<string, string> = {
-    pill: 'bg-blue-100 text-blue-700',
-    injection: 'bg-purple-100 text-purple-700',
-    liquid: 'bg-teal-100 text-teal-700',
-    other: 'bg-gray-100 text-gray-700',
-  };
-  const badge = TYPE_COLORS[med.type] ?? TYPE_COLORS.other;
-  const [bg, fg] = badge.split(' ');
+const TYPE_META: Record<string, { bg: string; fg: string; dot: string }> = {
+  pill:      { bg: '#1e3a6e22', fg: '#3b7cff', dot: '#3b7cff' },
+  injection: { bg: '#3b1f6e22', fg: '#a78bfa', dot: '#a78bfa' },
+  liquid:    { bg: '#0f3d3022', fg: '#34d399', dot: '#34d399' },
+  other:     { bg: '#2d2d3a22', fg: '#94a3b8', dot: '#94a3b8' },
+};
 
+function MedicationRow({ med, onPress }: { med: Medication; onPress: () => void }) {
+  const meta = TYPE_META[med.type] ?? TYPE_META.other;
   return (
-    <TouchableOpacity
-      onPress={onPress}
-      className="flex-row items-center px-4 py-3 border-b border-gray-50"
-    >
-      <View className="mr-3">
-        <PillIcon spec={med.iconSpec} size="sm" />
+    <TouchableOpacity onPress={onPress} style={s.row} activeOpacity={0.7}>
+      <View style={s.rowIcon}>
+        <PillIcon spec={med.iconSpec as any} size="sm" />
       </View>
-      <View className="flex-1">
-        <Text className="text-gray-900 font-medium text-base">{med.name}</Text>
-        <Text className="text-gray-400 text-xs mt-0.5">
+      <View style={s.rowBody}>
+        <Text style={s.rowName}>{med.name}</Text>
+        <Text style={s.rowSub}>
           {med.unitsPerDose} unit{med.unitsPerDose !== 1 ? 's' : ''} · {med.sizeLabel}
         </Text>
       </View>
-      <View className={`${bg} rounded-full px-2 py-0.5`}>
-        <Text className={`${fg} text-xs font-medium capitalize`}>{med.type}</Text>
+      <View style={[s.badge, { backgroundColor: meta.bg }]}>
+        <View style={[s.badgeDot, { backgroundColor: meta.dot }]} />
+        <Text style={[s.badgeText, { color: meta.fg }]}>{med.type}</Text>
       </View>
     </TouchableOpacity>
   );
@@ -41,17 +38,17 @@ export default function MedicationsScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <ActivityIndicator size="large" color="#2563eb" />
+      <View style={s.center}>
+        <ActivityIndicator size="large" color="#3b7cff" />
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-white">
+    <View style={s.root}>
       {error && (
-        <View className="bg-red-50 px-4 py-3">
-          <Text className="text-red-600 text-sm">{error}</Text>
+        <View style={s.errorBar}>
+          <Text style={s.errorText}>{error}</Text>
         </View>
       )}
 
@@ -63,15 +60,13 @@ export default function MedicationsScreen() {
         }
         onRefresh={refresh}
         refreshing={loading}
+        contentContainerStyle={data.length === 0 ? { flex: 1 } : { paddingBottom: 100 }}
+        ItemSeparatorComponent={() => <View style={s.sep} />}
         ListEmptyComponent={
-          <View className="flex-1 items-center justify-center pt-24 px-8">
-            <Text className="text-5xl mb-4">💊</Text>
-            <Text className="text-gray-900 font-semibold text-lg text-center mb-2">
-              No medications yet
-            </Text>
-            <Text className="text-gray-400 text-sm text-center">
-              Tap the + button below to add your first medication.
-            </Text>
+          <View style={s.center}>
+            <Text style={s.emptyEmoji}>💊</Text>
+            <Text style={s.emptyTitle}>No medications yet</Text>
+            <Text style={s.emptySub}>Tap + to add your first medication.</Text>
           </View>
         }
       />
@@ -79,11 +74,69 @@ export default function MedicationsScreen() {
       {/* FAB */}
       <TouchableOpacity
         onPress={() => router.push('/(app)/medications/new')}
-        className="absolute bottom-8 right-6 w-14 h-14 bg-blue-600 rounded-full items-center justify-center shadow-lg"
-        style={{ elevation: 6 }}
+        style={s.fab}
+        activeOpacity={0.85}
       >
-        <Text className="text-white text-3xl leading-none">+</Text>
+        <Text style={s.fabIcon}>+</Text>
       </TouchableOpacity>
     </View>
   );
 }
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#080d1a' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#080d1a' },
+  errorBar: { backgroundColor: '#ff6b6b22', borderBottomWidth: 1, borderColor: '#ff6b6b33', paddingHorizontal: 20, paddingVertical: 10 },
+  errorText: { color: '#ff6b6b', fontSize: 13 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+  },
+  rowIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: '#0f1829',
+    borderWidth: 1,
+    borderColor: '#1a2740',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14,
+  },
+  rowBody: { flex: 1 },
+  rowName: { fontSize: 16, fontWeight: '600', color: '#f0f4ff', letterSpacing: -0.2 },
+  rowSub: { fontSize: 12, color: '#6b7fa8', marginTop: 3 },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+  badgeDot: { width: 5, height: 5, borderRadius: 3 },
+  badgeText: { fontSize: 11, fontWeight: '600', textTransform: 'capitalize' },
+  sep: { height: 1, backgroundColor: '#0f1829', marginHorizontal: 20 },
+  emptyEmoji: { fontSize: 48, marginBottom: 16 },
+  emptyTitle: { fontSize: 20, fontWeight: '700', color: '#f0f4ff', marginBottom: 8 },
+  emptySub: { fontSize: 14, color: '#6b7fa8', textAlign: 'center' },
+  fab: {
+    position: 'absolute',
+    bottom: 28,
+    right: 24,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#3b7cff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#3b7cff',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  fabIcon: { color: '#fff', fontSize: 32, lineHeight: 36, fontWeight: '300' },
+});
